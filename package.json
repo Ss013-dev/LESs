@@ -1,0 +1,22 @@
+{
+  "name": "less",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tutor personal que enseña con retos prácticos, preguntas y repasos.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 migrations apply less-db --local",
+    "db:remote": "wrangler d1 migrations apply less-db --remote",
+    "password": "wrangler secret put APP_PASSWORD",
+    "types": "wrangler types",
+    "check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
+  }
+}

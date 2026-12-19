@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "less",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+
+  // La página web (HTML, CSS y JS) que se sirve tal cual.
+  "assets": { "directory": "./public" },
+
+  // Modelos de IA de Cloudflare (10.000 neuronas gratis al día).
+  "ai": { "binding": "AI" },
+
+  // Base de datos con tus temas, conceptos y sesiones.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "less-db",
+      "database_id": "d0a59212-ca34-4f58-a7f1-c53497a24a66",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Modelo que usa el tutor. Para cambiarlo, edita esta línea y vuelve a publicar.
+  "vars": { "MODEL": "@cf/openai/gpt-oss-120b" }
+
+  // APP_PASSWORD es un secreto: se configura con `npm run password`, nunca aquí.
+}
