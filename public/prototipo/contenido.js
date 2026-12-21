@@ -1,0 +1,307 @@
+// Contenido del prototipo, escrito a mano.
+// En la app real, la IA generará lecciones con esta misma forma:
+// una lista de pasos, cada uno con un tipo (predict, info, choice, plane, sliders...).
+
+export const TOPIC = {
+  title: "Inteligencia artificial",
+  pitch: "Desde cómo una IA entiende una palabra hasta cómo escribe ChatGPT por dentro.",
+  lessons: [
+    { id: 1, title: "Palabras con coordenadas", subtitle: "Cómo una IA convierte significado en números", minutes: 12 },
+    { id: 2, title: "Cómo aprende una máquina", subtitle: "Aprender con ejemplos" },
+    { id: 3, title: "Predecir números o categorías", subtitle: "Dos tipos de pregunta" },
+    { id: 4, title: "Neuronas artificiales", subtitle: "La pieza básica" },
+    { id: 5, title: "Aprender de los errores", subtitle: "Ajustar poco a poco" },
+    { id: 6, title: "Memorizar o entender", subtitle: "El problema del examen repetido" },
+    { id: 7, title: "¿Qué tan bueno es?", subtitle: "Medir sin engañarse" },
+    { id: 8, title: "Atención", subtitle: "El truco detrás de ChatGPT" },
+    { id: 9, title: "Cómo escribe ChatGPT", subtitle: "Una palabra a la vez" },
+    { id: 10, title: "Hablarle bien a una IA", subtitle: "Instrucciones y herramientas" },
+  ],
+};
+
+export const DIAGNOSTIC = [
+  {
+    lesson: 2,
+    prompt: "Quieres una app que distinga fotos de perros y de gatos. ¿Qué necesita sobre todo?",
+    options: [
+      { text: "Miles de fotos ya marcadas como «perro» o «gato»", correct: true },
+      { text: "Reglas escritas a mano, como «si tiene bigotes, es gato»" },
+      { text: "Una cámara de mejor calidad" },
+    ],
+  },
+  {
+    lesson: 5,
+    prompt: "Una IA calcula que una casa vale 100 millones. En realidad vale 80. ¿Qué hace para mejorar?",
+    options: [
+      { text: "Ajusta un poco sus números internos para equivocarse menos", correct: true },
+      { text: "Borra todo lo aprendido y empieza de cero" },
+      { text: "Nada: solo una persona puede corregirla" },
+    ],
+  },
+  {
+    lesson: 6,
+    prompt: "Una IA acierta el 99 % con las fotos con las que practicó, pero solo el 60 % con fotos nuevas. ¿Qué pasó?",
+    options: [
+      { text: "Le faltó practicar más con las mismas fotos" },
+      { text: "Memorizó esas fotos en vez de aprender a reconocer", correct: true },
+      { text: "Las fotos nuevas estaban dañadas" },
+    ],
+  },
+  {
+    lesson: 9,
+    prompt: "Cuando ChatGPT te responde, ¿cómo elige cada palabra?",
+    options: [
+      { text: "Busca la respuesta en internet y la copia" },
+      { text: "Calcula cuál es la palabra más probable que sigue", correct: true },
+      { text: "Elige entre respuestas que alguien escribió antes" },
+    ],
+  },
+];
+
+export const LESSON = {
+  id: 1,
+  title: "Palabras con coordenadas",
+  steps: [
+    {
+      type: "predict",
+      eyebrow: "Piensa primero",
+      prompt: "Spotify te recomienda una canción que nunca has escuchado. Y te encanta. ¿Cómo lo supo?",
+      options: [
+        { text: "Alguien de Spotify la eligió para mí", reply: "Con millones de usuarios, no alcanzarían las personas." },
+        { text: "La comparó con las que ya escucho", reply: "Vas bien encaminado." },
+        { text: "Fue suerte", reply: "Si fuera suerte, fallaría casi siempre." },
+      ],
+      reveal:
+        "Spotify describe cada canción con una lista de números. Si dos canciones tienen números parecidos, suenan parecido. Hoy vas a ver cómo funciona eso por dentro.",
+    },
+    {
+      type: "info",
+      eyebrow: "El problema",
+      text: "Una computadora no entiende la palabra **gato**. Solo entiende números.",
+      display: { type: "flow", items: ["gato", "?"] },
+      after: "¿Cómo se convierte un significado en números?",
+    },
+    {
+      type: "choice",
+      eyebrow: "Primera idea",
+      prompt: "Numeramos las palabras en orden. ¿Qué falla?",
+      display: { type: "chips", items: ["gato = 1", "perro = 2", "queso = 3"] },
+      options: [
+        { text: "Nada, funciona bien", why: "Sirve para identificar palabras, pero no dice nada de lo que significan." },
+        {
+          text: "Los números no dicen qué palabras se parecen",
+          correct: true,
+          why: "El 2 no está «cerca» del 1 por ser perro. Es solo una etiqueta, como un número de cédula.",
+        },
+        { text: "Hacen falta números más grandes", why: "El tamaño da igual: cualquier número sigue siendo una etiqueta sin significado." },
+      ],
+    },
+    {
+      type: "plane",
+      eyebrow: "Mejor idea",
+      prompt: "Un mapa de significados. Arrastra **gato** y **manzana** a donde creas que van.",
+      fixed: [
+        { label: "perro", x: 22, y: 30, group: "animal" },
+        { label: "tigre", x: 34, y: 15, group: "animal" },
+        { label: "pizza", x: 66, y: 74, group: "comida" },
+        { label: "pan", x: 78, y: 60, group: "comida" },
+      ],
+      movers: [
+        { label: "gato", x: 10, y: 92, group: "animal" },
+        { label: "manzana", x: 90, y: 92, group: "comida" },
+      ],
+      groups: { animal: "animales", comida: "comida" },
+      good: "Lo que se parece queda cerca. Esa es toda la idea.",
+      bad: "Revisa: ¿a qué se parece más un gato? ¿Y una manzana?",
+    },
+    {
+      type: "info",
+      eyebrow: "Ponle nombre",
+      text: "Cada palabra quedó en un punto con coordenadas, como **gato = (2, 8)**. Esa lista de números se llama **embedding**.",
+      display: { type: "definition", term: "Embedding", text: "La ubicación de algo en un mapa de significados." },
+    },
+    {
+      type: "choice",
+      eyebrow: "Úsalo",
+      prompt: "Según sus coordenadas, ¿qué par se parece más?",
+      display: { type: "chips", items: ["perro (2, 7)", "gato (2, 8)", "pizza (8, 2)"] },
+      options: [
+        { text: "perro y gato", correct: true, why: "Sus coordenadas casi coinciden: están a un paso. La pizza queda lejos de los dos." },
+        { text: "gato y pizza", why: "(2, 8) y (8, 2) quedan en esquinas opuestas del mapa." },
+        { text: "perro y pizza", why: "(2, 7) y (8, 2) están lejos. Busca el par cuyos números casi coinciden." },
+      ],
+      deeper:
+        "En la práctica casi nunca se mide la distancia en línea recta. Se usa la **similitud coseno**: imagina una flecha desde el centro hasta cada punto y mide si apuntan en la misma dirección. Va de −1 (opuestas) a 1 (idénticas).",
+    },
+    {
+      type: "info",
+      eyebrow: "Dos números no alcanzan",
+      text: "Un gato y un tigre se parecen, pero no tanto. Para captar esos matices se usan más coordenadas, y cada una mide un rasgo.",
+    },
+    {
+      type: "sliders",
+      eyebrow: "Constrúyelo",
+      prompt: "Arma el embedding de **tigre**. Que se parezca al gato, pero no demasiado.",
+      reference: "gato",
+      target: "tigre",
+      dims: [
+        { label: "Es un animal", ref: 0.95, min: 0.7, hint: "¿El tigre no es un animal?" },
+        { label: "Es grande", ref: 0.15, min: 0.6, hint: "Compara el tamaño de un tigre con el de un gato." },
+        { label: "Vive en una casa", ref: 0.9, max: 0.4, hint: "¿Has visto un tigre viviendo en una casa?" },
+      ],
+      good: "Comparten «animal» y difieren en tamaño y en dónde viven. Por eso quedan cerca, pero no encima.",
+    },
+    {
+      type: "analogy",
+      eyebrow: "Lo sorprendente",
+      prompt: "Con coordenadas puedes sumar y restar significados. Toca los pasos en orden.",
+      axes: { x: "más realeza", y: "más femenino" },
+      points: [
+        { label: "hombre", x: 15, y: 20 },
+        { label: "mujer", x: 15, y: 80 },
+        { label: "rey", x: 80, y: 20 },
+        { label: "reina", x: 80, y: 80, target: true },
+      ],
+      steps: [
+        { button: "rey", to: { x: 80, y: 20 }, caption: "Empiezas en **rey**: mucha realeza, masculino." },
+        { button: "− hombre", to: { x: 65, y: 0 }, label: "realeza sola", caption: "Quitas «hombre»: queda la realeza sola, sin género." },
+        { button: "+ mujer", to: { x: 80, y: 80 }, caption: "Sumas «mujer» y caes justo en **reina**." },
+      ],
+      result: "reina",
+      deeper:
+        "Este ejemplo se hizo famoso con **word2vec**, un modelo de Google de 2013. En modelos reales el resultado no cae exacto en «reina», pero sí muy cerca.",
+    },
+    {
+      type: "choice",
+      eyebrow: "Úsalo",
+      prompt: "Si **París − Francia + Japón** da otra palabra, ¿cuál sería?",
+      options: [
+        { text: "Tokio", correct: true, why: "Quitas «Francia», pones «Japón» y conservas «capital»." },
+        { text: "Sushi", why: "El sushi tiene que ver con Japón, pero perdiste lo que aporta París: ser una capital." },
+        { text: "Asia", why: "Asia es un continente. Lo que conservas de París es «ser capital»." },
+      ],
+    },
+    {
+      type: "predict",
+      eyebrow: "Piensa primero",
+      prompt: "¿Quién decide las coordenadas de cada palabra?",
+      options: [
+        { text: "Personas, palabra por palabra", reply: "Son millones de palabras y matices. A mano sería imposible." },
+        { text: "La IA, leyendo muchísimo texto", reply: "Así es." },
+        { text: "Un diccionario", reply: "Un diccionario define, pero no dice qué tan cerca está una palabra de otra." },
+      ],
+      reveal: "La IA las aprende sola, leyendo. Veamos cómo.",
+    },
+    {
+      type: "choice",
+      multi: true,
+      eyebrow: "La pista está en las frases",
+      prompt: "¿Qué palabras encajan aquí?",
+      display: { type: "sentence", text: "Le di comida a mi ___ y se durmió en el sofá." },
+      options: [{ text: "gato", correct: true }, { text: "perro", correct: true }, { text: "piedra" }, { text: "martes" }],
+      good: "Gato y perro aparecen en frases parecidas, así que la IA los pone cerca. Piedra y martes casi nunca aparecen así.",
+      bad: "Gato y perro encajan: los dos comen y duermen en un sofá. Como aparecen en frases parecidas, la IA los pone cerca.",
+      deeper:
+        "Es la **hipótesis distribucional**. El lingüista J. R. Firth la resumió en 1957: «conocerás una palabra por la compañía que frecuenta».",
+    },
+    {
+      type: "order",
+      eyebrow: "Cómo aprende",
+      prompt: "Ordena los pasos con los que la IA arma el mapa.",
+      items: [
+        "Pone cada palabra en un lugar al azar",
+        "Lee una frase y tapa una palabra",
+        "Intenta adivinar la palabra tapada",
+        "Si falla, mueve un poco las palabras",
+      ],
+      good: "Al principio el mapa es puro desorden. Cada error mueve las palabras un poquito, y después de miles de millones de frases el mapa queda ordenado.",
+      bad: "Primero todo está al azar. Luego tapa una palabra, intenta adivinarla y, si falla, corrige un poco. Eso se repite miles de millones de veces.",
+    },
+    {
+      type: "info",
+      eyebrow: "Fíjate en esto",
+      text: "Nadie le dijo a la IA qué es un animal. El mapa se ordena solo, a fuerza de errores. Por eso sus coordenadas no tienen nombre: ninguna dice «es grande».",
+      deeper:
+        "Los modelos reales usan desde unos cientos hasta varios miles de coordenadas por palabra. Muchas mezclan varios rasgos a la vez, y por eso cuesta interpretarlas una por una.",
+    },
+    {
+      type: "fill",
+      eyebrow: "Aplícalo",
+      prompt: "Así funciona un buscador que entiende lo que quieres decir. Completa la línea que falta.",
+      code: [
+        'pregunta ← "¿cómo cuido a mi gato?"',
+        "p ← EMBEDDING(pregunta)",
+        "PARA CADA artículo EN biblioteca:",
+        "    a ← EMBEDDING(artículo)",
+        "    puntaje ← ____(p, a)",
+        "MOSTRAR los 3 de más puntaje",
+      ],
+      options: ["PARECIDO", "CONTAR_LETRAS", "ORDEN_ALFABÉTICO"],
+      answer: "PARECIDO",
+      good: "Mide qué tan cerca están los dos puntos en el mapa. Por eso encuentra «Cuidados para felinos» aunque no diga «gato».",
+      bad: "Lo que importa es qué tan cerca están la pregunta y el artículo en el mapa. Contar letras u ordenar por alfabeto no dice nada del significado.",
+    },
+    {
+      type: "choice",
+      multi: true,
+      eyebrow: "En tu día a día",
+      prompt: "¿Cuáles de estos usan embeddings?",
+      options: [
+        { text: "Las recomendaciones de Spotify", correct: true },
+        { text: "ChatGPT leyendo tu pregunta", correct: true },
+        { text: "Un buscador que entiende sinónimos", correct: true },
+        { text: "Una calculadora sumando 2 + 2" },
+      ],
+      good: "Todos menos la calculadora, que trabaja con números exactos y no con significados. ChatGPT convierte tu mensaje en embeddings antes de hacer cualquier otra cosa.",
+      bad: "Todos usan embeddings menos la calculadora: ella trabaja con números exactos, no con significados.",
+      deeper:
+        "ChatGPT no trabaja con palabras completas sino con **tokens**, que son pedazos de palabra. «gatito» puede partirse en «gat» + «ito», y cada token tiene su propio embedding.",
+    },
+    {
+      type: "write",
+      eyebrow: "Explícalo con tus palabras",
+      prompt: "Cuéntaselo a un amigo en una o dos frases: ¿qué es un embedding y para qué sirve?",
+      placeholder: "Un embedding es…",
+      checklist: [
+        "Dije que convierte un significado en números o coordenadas",
+        "Dije que lo parecido queda cerca",
+        "Di un ejemplo de para qué sirve",
+      ],
+      example:
+        "Es la ubicación de una palabra en un mapa de significados, escrita como una lista de números. Las palabras parecidas quedan cerca, y eso sirve para recomendar canciones o buscar por significado.",
+    },
+    {
+      type: "connect",
+      eyebrow: "Crúzalo con algo que conoces",
+      prompt: "Un embedding se parece a…",
+      options: [
+        {
+          title: "Las coordenadas GPS",
+          subtitle: "de un lugar en el mapa",
+          quality: "good",
+          reply: "Igual que en el GPS, dos puntos cercanos se parecen. La diferencia: el GPS usa 2 números con nombre (latitud y longitud), y un embedding usa cientos sin nombre.",
+        },
+        {
+          title: "La ficha técnica de un carro",
+          subtitle: "potencia, tamaño, consumo…",
+          quality: "good",
+          reply: "Cada dato de la ficha es un rasgo, como cada coordenada. La diferencia: en la ficha alguien eligió qué medir. En un embedding, la IA descubre los rasgos sola.",
+        },
+        {
+          title: "Una receta de cocina",
+          subtitle: "los pasos para preparar un plato",
+          quality: "partial",
+          reply: "Se parecen en que ambos describen algo con datos. Pero una receta es una secuencia de pasos, y un embedding es una ubicación. Lo más parecido de la receta sería la lista de ingredientes con sus cantidades.",
+        },
+      ],
+    },
+  ],
+  summary: {
+    ideas: [
+      "Un embedding es una ubicación en un mapa de significados.",
+      "Lo parecido queda cerca, y esa cercanía se puede medir.",
+      "La IA arma el mapa sola, adivinando palabras en millones de frases.",
+    ],
+    next: "**Banco** para sentarse y **banco** de dinero: ¿deberían tener el mismo embedding? Guárdala. La resuelves en la lección 8, Atención.",
+  },
+};

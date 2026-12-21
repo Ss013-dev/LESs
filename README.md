@@ -51,6 +51,10 @@ Se ejecutan en una terminal dentro de esta carpeta.
 
 El modelo se configura en `wrangler.jsonc` (`MODEL`). Hoy es `@cf/openai/gpt-oss-120b`.
 
+## Prototipo de la nueva experiencia
+
+En `/prototipo/` hay una lección interactiva escrita a mano (embeddings), con diagnóstico rápido y camino de lecciones. Sirve para validar el estilo antes de rehacer la app. El contenido está en `public/prototipo/contenido.js` y cada paso tiene un tipo (`predict`, `choice`, `plane`, `sliders`, `analogy`, `order`, `fill`, `write`, `connect`, `info`). La idea es que la IA genere lecciones con esa misma forma.
+
 ## Fases
 
 - [x] Fase 0: proyecto, base de datos y acceso con contraseña.
