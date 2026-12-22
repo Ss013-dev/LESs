@@ -1,7 +1,7 @@
 // Prototipo de LESs: camino de lecciones, diagnóstico y una lección interactiva.
 // Todo corre en el navegador; el avance se guarda en localStorage.
 
-import { DIAGNOSTIC, LESSON, TOPIC } from "./contenido.js";
+import { DIAGNOSTIC, LESSON, SOURCES, TOPIC } from "./contenido.js";
 
 const root = document.getElementById("root");
 
@@ -67,6 +67,7 @@ const ICONS = {
   bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.2 1.1 2V16h5v-.2c0-.8.4-1.5 1.1-2A6 6 0 0 0 12 3z"/>',
   sound: '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
   mute: '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+  book: '<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H18v13H6.5A1.5 1.5 0 0 0 5 18.5z"/><path d="M5 18.5A1.5 1.5 0 0 0 6.5 20H18"/><path d="M9 8h5"/>',
 };
 
 function icon(name, size = 24) {
@@ -324,7 +325,8 @@ function dockAction(dock, label, onClick, enabled = true) {
   return button;
 }
 
-const TONE_ICON = { good: "check", bad: "x", neutral: "spark" };
+// "tip" es para pedir un ajuste en ejercicios de construir: no es un error, es una pista.
+const TONE_ICON = { good: "check", bad: "x", neutral: "spark", tip: "bulb" };
 
 function dockFeedback(dock, fb, onButton) {
   dock.className = `dock sheet ${fb.tone}`;
@@ -337,6 +339,7 @@ function dockFeedback(dock, fb, onButton) {
       fb.text ? h("p", { class: "fb-text", html: fmt(fb.text) }) : null,
       fb.note ? h("p", { class: "fb-note" }, fb.note) : null,
       fb.deeper ? deeperBox(fb.deeper) : null,
+      sourcesBox(fb.sources),
       button,
     ),
   );
@@ -345,6 +348,27 @@ function dockFeedback(dock, fb, onButton) {
 
 function deeperBox(text) {
   return h("details", { class: "deeper" }, h("summary", {}, icon("bulb", 18), "Más a fondo"), h("p", { html: fmt(text) }));
+}
+
+function sourceItem(src) {
+  return h(
+    "li",
+    {},
+    h("a", { href: src.url, target: "_blank", rel: "noopener noreferrer" }, src.title),
+    h("span", {}, [src.by, src.year].filter(Boolean).join(" · ")),
+  );
+}
+
+/** Caja desplegable con las fuentes de un paso. */
+function sourcesBox(ids) {
+  const list = (ids ?? []).map((id) => SOURCES[id]).filter(Boolean);
+  if (!list.length) return null;
+  return h(
+    "details",
+    { class: "sources" },
+    h("summary", {}, icon("book", 16), list.length === 1 ? "1 fuente" : `${list.length} fuentes`),
+    h("ul", {}, list.map(sourceItem)),
+  );
 }
 
 const eyebrow = (text, tone = "") => (text ? h("p", { class: `eyebrow ${tone}` }, text) : null);
@@ -438,6 +462,7 @@ function renderInfo(step) {
       display(step.display),
       step.after ? h("p", { class: "after", html: fmt(step.after) }) : null,
       step.deeper ? deeperBox(step.deeper) : null,
+      sourcesBox(step.sources),
     ),
   };
 }
@@ -580,7 +605,7 @@ function renderPlane(step, ctx) {
     check() {
       const wrong = movers.filter((m) => nearest(m).group !== m.group);
       const correct = wrong.length === 0;
-      movers.forEach((m) => m.el.classList.add(wrong.includes(m) ? "bad" : "good"));
+      movers.forEach((m) => m.el.classList.add(wrong.includes(m) ? "tip" : "good"));
       if (correct) {
         for (const halo of halos) {
           const members = [...fixed, ...movers].filter((p) => p.group === halo.group);
@@ -588,12 +613,15 @@ function renderPlane(step, ctx) {
         }
         board.classList.add("solved");
       }
-      return { tone: correct ? "good" : "bad", title: correct ? "¡Eso es!" : "Todavía no", text: correct ? step.good : step.bad, scored: true, correct, retryInPlace: !correct };
+      if (correct) return { tone: "good", title: "¡Eso es!", text: step.good, scored: true, correct };
+      // Pista concreta sobre lo que se ve en el mapa, sin marcarlo como error.
+      const text = wrong.map((m) => `**${m.label}** quedó junto a ${nearest(m).label}. ¿Es lo que más se le parece?`).join(" ");
+      return { tone: "tip", title: "Mueve una palabra", text, scored: true, correct, retryInPlace: true };
     },
     lock: () => (locked = true),
     unlock() {
       locked = false;
-      movers.forEach((m) => m.el.classList.remove("bad", "good"));
+      movers.forEach((m) => m.el.classList.remove("tip", "good"));
     },
   };
 }
@@ -604,27 +632,38 @@ function cosine(a, b) {
   return denominator === 0 ? 0 : dot / denominator;
 }
 
+/**
+ * Construir un embedding con barras. La tarea es describir al objetivo (el tigre) rasgo por rasgo;
+ * el medidor de parecido solo muestra la consecuencia, no es una meta que haya que llevar al máximo.
+ * Se revisa cada rasgo por separado y, si alguno no encaja, se señala ese rasgo con una pista.
+ */
 function renderSliders(step, ctx) {
   const values = step.dims.map(() => 0.5);
+  const touched = step.dims.map(() => false);
   const reference = step.dims.map((d) => d.ref);
-  let touched = false;
   let locked = false;
   const value = h("strong", { class: "meter-value" });
   const fill = h("span", { class: "meter-fill" });
-  const meter = h("div", { class: "meter" }, h("div", { class: "meter-head" }, h("span", {}, `Parecido con ${step.reference}`), value), h("div", { class: "meter-bar" }, fill));
+  const meter = h(
+    "div",
+    { class: "meter" },
+    h("div", { class: "meter-head" }, h("span", {}, `Parecido con el ${step.reference}`), value),
+    h("div", { class: "meter-bar" }, fill),
+  );
+  const pending = h("p", { class: "hint below" });
 
   const inputs = [];
   const rows = step.dims.map((d, i) => {
     const refFill = h("span", { class: "ref-fill" });
     refFill.style.width = `${d.ref * 100}%`;
-    const input = h("input", { type: "range", min: 0, max: 100, step: 1, value: 50, "aria-label": `${d.label}, para ${step.target}` });
+    const input = h("input", { type: "range", min: 0, max: 100, step: 1, value: 50, "aria-label": `${d.label} Para el ${step.target}` });
     input.addEventListener("input", () => {
       if (locked) {
         input.value = String(values[i] * 100);
         return;
       }
       values[i] = Number(input.value) / 100;
-      touched = true;
+      touched[i] = true;
       paint();
     });
     inputs.push(input);
@@ -639,30 +678,54 @@ function renderSliders(step, ctx) {
 
   function paint() {
     inputs.forEach((input, i) => input.style.setProperty("--val", `${values[i] * 100}%`));
+    rows.forEach((row, i) => row.classList.toggle("untouched", !touched[i]));
     const sim = Math.round(cosine(values, reference) * 100);
     value.textContent = `${sim} %`;
     fill.style.width = `${sim}%`;
-    ctx.ready(touched);
+    const left = touched.filter((t) => !t).length;
+    pending.textContent = left ? `Te falta mover ${left === 1 ? "1 barra" : `${left} barras`}.` : "";
+    ctx.ready(left === 0);
     return sim;
   }
   paint();
+
   return {
-    el: h("div", {}, eyebrow(step.eyebrow), promptEl(step.prompt), meter, h("div", { class: "dims" }, rows)),
+    el: h(
+      "div",
+      {},
+      eyebrow(step.eyebrow),
+      promptEl(step.prompt),
+      meter,
+      h("p", { class: "scale-legend" }, h("span", {}, "← no"), h("span", {}, "sí →")),
+      h("div", { class: "dims" }, rows),
+      pending,
+    ),
     check() {
-      const failing = step.dims.find((d, i) => (d.min !== undefined && values[i] < d.min) || (d.max !== undefined && values[i] > d.max));
-      const correct = !failing;
       const sim = paint();
+      const failing = step.dims.flatMap((d, i) => {
+        if (d.min !== undefined && values[i] < d.min) return [{ i, text: d.low }];
+        if (d.max !== undefined && values[i] > d.max) return [{ i, text: d.high }];
+        return [];
+      });
+      if (!failing.length) {
+        return { tone: "good", title: `¡Bien! Tu ${step.target} se parece un ${sim} % al ${step.reference}`, text: step.good, scored: true, correct: true };
+      }
+      failing.forEach((f) => rows[f.i].classList.add("focus"));
+      rows[failing[0].i].scrollIntoView({ block: "center", behavior: "smooth" });
       return {
-        tone: correct ? "good" : "bad",
-        title: correct ? `¡Bien! Se parecen un ${sim} %` : "Casi",
-        text: correct ? step.good : failing.hint,
+        tone: "tip",
+        title: failing.length === 1 ? "Ajusta una barra" : `Ajusta ${failing.length} barras`,
+        text: failing.map((f) => f.text).join(" "),
         scored: true,
-        correct,
-        retryInPlace: !correct,
+        correct: false,
+        retryInPlace: true,
       };
     },
     lock: () => (locked = true),
-    unlock: () => (locked = false),
+    unlock() {
+      locked = false;
+      rows.forEach((row) => row.classList.remove("focus"));
+    },
   };
 }
 
@@ -725,7 +788,7 @@ function renderAnalogy(step, ctx) {
       equation.classList.add("solved");
       play("good");
       ctx.ready(true);
-      deeperSlot.replaceChildren(deeperBox(step.deeper));
+      deeperSlot.replaceChildren(deeperBox(step.deeper), sourcesBox(step.sources) ?? "");
     } else play("tap");
   }
 
@@ -959,8 +1022,8 @@ function showStep() {
     if (fb.scored) record(item, fb.correct);
     play(fb.tone === "bad" ? "bad" : fb.tone === "good" ? "good" : "tap");
     view.lock?.();
-    if (fb.tone === "bad" && fb.retryInPlace) {
-      dockFeedback(ui.dock, { ...fb, button: "Intentar de nuevo" }, () => {
+    if (fb.retryInPlace) {
+      dockFeedback(ui.dock, { ...fb, button: "Ajustar" }, () => {
         view.unlock?.();
         primary = dockAction(ui.dock, view.cta ?? "Comprobar", onCheck, true);
       });
@@ -971,7 +1034,7 @@ function showStep() {
       run.queue.push({ step: item.step, key: item.key, retry: true });
       fb.note = "La repites al final de la lección.";
     }
-    dockFeedback(ui.dock, fb, next);
+    dockFeedback(ui.dock, { sources: item.step.sources, ...fb }, next);
   };
   primary = dockAction(ui.dock, view.cta ?? "Comprobar", onCheck, false);
 }
@@ -1023,10 +1086,24 @@ function showDone({ right, total, minutes }) {
         h("ul", { class: "criteria" }, criterion(true, "Aplicarlo"), criterion(true, "Explicarlo"), criterion(true, "Conectarlo"), criterion(false, "Recordarlo · 2 repasos, el primero mañana")),
       ),
       h("section", { class: "block next" }, h("h2", {}, "Para la próxima"), h("p", { html: fmt(LESSON.summary.next) })),
+      lessonSources(),
       h("button", { class: "primary", type: "button", onclick: () => go("#/") }, "Volver al camino"),
     ),
   );
   confetti(burst);
+}
+
+/** Todas las fuentes citadas en la lección, sin repetir y en el orden en que aparecen. */
+function lessonSources() {
+  const ids = [...new Set(LESSON.steps.flatMap((step) => step.sources ?? []))].filter((id) => SOURCES[id]);
+  if (!ids.length) return null;
+  return h(
+    "section",
+    { class: "block" },
+    h("h2", {}, "Fuentes de esta lección"),
+    h("p", { class: "sources-note" }, "El contenido se contrastó con estas fuentes. Cada pantalla muestra las suyas."),
+    h("ul", { class: "source-list" }, ids.map((id) => sourceItem(SOURCES[id]))),
+  );
 }
 // ---------- Diagnóstico rápido ----------
 
@@ -1057,7 +1134,7 @@ function showDiagnostic() {
       const fb = correct
         ? { tone: "good", title: "Lo sabías", text: `Lo verás más a fondo en la ${where}.` }
         : { tone: "neutral", title: choice === null ? "Sin problema" : "No era esa", text: `Lo descubres en la ${where}.` };
-      dockFeedback(ui.dock, fb, () => {
+      dockFeedback(ui.dock, { ...fb, sources: q.sources }, () => {
         index++;
         ask();
       });

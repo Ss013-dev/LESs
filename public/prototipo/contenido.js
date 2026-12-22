@@ -19,9 +19,30 @@ export const TOPIC = {
   ],
 };
 
+// Fuentes verificadas: cada una respalda lo que dicen los pasos que la citan.
+const ML_COURSE = "https://developers.google.com/machine-learning";
+export const SOURCES = {
+  spotifyRecs: { title: "Contextual and Sequential User Embeddings for Music Recommendation", by: "Spotify Research", year: 2021, url: "https://research.atspotify.com/2021/4/contextual-and-sequential-user-embeddings-for-music-recommendation" },
+  spotifySearch: { title: "Introducing Natural Language Search for Podcast Episodes", by: "Spotify Engineering", year: 2022, url: "https://engineering.atspotify.com/2022/03/introducing-natural-language-search-for-podcast-episodes" },
+  word2vec: { title: "Efficient Estimation of Word Representations in Vector Space", by: "Mikolov y otros, Google", year: 2013, url: "https://arxiv.org/abs/1301.3781" },
+  analogies: { title: "Fair Is Better than Sensational: Man Is to Doctor as Woman Is to Doctor", by: "Nissim, van Noord y van der Goot, Computational Linguistics", year: 2020, url: "https://aclanthology.org/2020.cl-2.7/" },
+  slp: { title: "Speech and Language Processing, capítulo «Embeddings»", by: "Jurafsky y Martin, Stanford", year: "3.ª ed.", url: "https://web.stanford.edu/~jurafsky/slp3/" },
+  distributional: { title: "Distributional semantics", by: "Wikipedia", url: "https://en.wikipedia.org/wiki/Distributional_semantics" },
+  similarity: { title: "Measuring similarity from embeddings", by: "Google, curso de Machine Learning", url: `${ML_COURSE}/clustering/dnn-clustering/supervised-similarity` },
+  openaiEmbeddings: { title: "New embedding models and API updates", by: "OpenAI", year: 2024, url: "https://openai.com/index/new-embedding-models-and-api-updates/" },
+  superposition: { title: "Toy Models of Superposition", by: "Anthropic", year: 2022, url: "https://transformer-circuits.pub/2022/toy_model/index.html" },
+  transformer: { title: "Attention Is All You Need", by: "Vaswani y otros, Google", year: 2017, url: "https://arxiv.org/abs/1706.03762" },
+  tokens: { title: "What are tokens and how to count them?", by: "OpenAI", url: "https://help.openai.com/en/articles/4936856-what-are-tokens-and-how-to-count-them" },
+  supervised: { title: "Supervised Learning", by: "Google, curso de Machine Learning", url: `${ML_COURSE}/intro-to-ml/supervised` },
+  gradient: { title: "Linear regression: Gradient descent", by: "Google, curso de Machine Learning", url: `${ML_COURSE}/crash-course/linear-regression/gradient-descent` },
+  overfitting: { title: "Overfitting", by: "Google, curso de Machine Learning", url: `${ML_COURSE}/crash-course/overfitting/overfitting` },
+  llm: { title: "LLMs: What's a large language model?", by: "Google, curso de Machine Learning", url: `${ML_COURSE}/crash-course/llm/transformers` },
+};
+
 export const DIAGNOSTIC = [
   {
     lesson: 2,
+    sources: ["supervised"],
     prompt: "Quieres una app que distinga fotos de perros y de gatos. ¿Qué necesita sobre todo?",
     options: [
       { text: "Miles de fotos ya marcadas como «perro» o «gato»", correct: true },
@@ -31,7 +52,8 @@ export const DIAGNOSTIC = [
   },
   {
     lesson: 5,
-    prompt: "Una IA calcula que una casa vale 100 millones. En realidad vale 80. ¿Qué hace para mejorar?",
+    sources: ["supervised", "gradient"],
+    prompt: "Mientras aprende, una IA calcula que una casa vale 100 millones, pero vale 80. ¿Qué hace para mejorar?",
     options: [
       { text: "Ajusta un poco sus números internos para equivocarse menos", correct: true },
       { text: "Borra todo lo aprendido y empieza de cero" },
@@ -40,6 +62,7 @@ export const DIAGNOSTIC = [
   },
   {
     lesson: 6,
+    sources: ["overfitting"],
     prompt: "Una IA acierta el 99 % con las fotos con las que practicó, pero solo el 60 % con fotos nuevas. ¿Qué pasó?",
     options: [
       { text: "Le faltó practicar más con las mismas fotos" },
@@ -49,9 +72,10 @@ export const DIAGNOSTIC = [
   },
   {
     lesson: 9,
-    prompt: "Cuando ChatGPT te responde, ¿cómo elige cada palabra?",
+    sources: ["llm"],
+    prompt: "Cuando ChatGPT escribe su respuesta, ¿cómo elige cada palabra?",
     options: [
-      { text: "Busca la respuesta en internet y la copia" },
+      { text: "Copia frases completas de una página web" },
       { text: "Calcula cuál es la palabra más probable que sigue", correct: true },
       { text: "Elige entre respuestas que alguien escribió antes" },
     ],
@@ -72,7 +96,8 @@ export const LESSON = {
         { text: "Fue suerte", reply: "Si fuera suerte, fallaría casi siempre." },
       ],
       reveal:
-        "Spotify describe cada canción con una lista de números. Si dos canciones tienen números parecidos, suenan parecido. Hoy vas a ver cómo funciona eso por dentro.",
+        "Spotify describe cada canción con una lista de números, aprendida de lo que la gente escucha junta. Si dos canciones tienen números parecidos, suelen gustarle a la misma gente. Hoy vas a ver cómo funciona eso por dentro.",
+      sources: ["spotifyRecs"],
     },
     {
       type: "info",
@@ -95,6 +120,7 @@ export const LESSON = {
         },
         { text: "Hacen falta números más grandes", why: "El tamaño da igual: cualquier número sigue siendo una etiqueta sin significado." },
       ],
+      sources: ["word2vec"],
     },
     {
       type: "plane",
@@ -112,13 +138,14 @@ export const LESSON = {
       ],
       groups: { animal: "animales", comida: "comida" },
       good: "Lo que se parece queda cerca. Esa es toda la idea.",
-      bad: "Revisa: ¿a qué se parece más un gato? ¿Y una manzana?",
+      sources: ["slp", "word2vec"],
     },
     {
       type: "info",
       eyebrow: "Ponle nombre",
       text: "Cada palabra quedó en un punto con coordenadas, como **gato = (2, 8)**. Esa lista de números se llama **embedding**.",
       display: { type: "definition", term: "Embedding", text: "La ubicación de algo en un mapa de significados." },
+      sources: ["openaiEmbeddings", "slp"],
     },
     {
       type: "choice",
@@ -131,25 +158,27 @@ export const LESSON = {
         { text: "perro y pizza", why: "(2, 7) y (8, 2) están lejos. Busca el par cuyos números casi coinciden." },
       ],
       deeper:
-        "En la práctica casi nunca se mide la distancia en línea recta. Se usa la **similitud coseno**: imagina una flecha desde el centro hasta cada punto y mide si apuntan en la misma dirección. Va de −1 (opuestas) a 1 (idénticas).",
+        "Con embeddings se usa mucho la **similitud coseno**: imagina una flecha desde el centro hasta cada punto y mide si apuntan en la misma dirección. Va de −1 (opuestas) a 1 (misma dirección).",
+      sources: ["similarity", "spotifySearch"],
     },
     {
       type: "info",
       eyebrow: "Dos números no alcanzan",
-      text: "Un gato y un tigre se parecen, pero no tanto. Para captar esos matices se usan más coordenadas, y cada una mide un rasgo.",
+      text: "Un gato y un tigre se parecen, pero no tanto. Para captar esos matices se usan más coordenadas. Imagina que cada una mide un rasgo.",
     },
     {
+      // El objetivo es describir al tigre. El parecido con el gato es la consecuencia que se observa.
       type: "sliders",
       eyebrow: "Constrúyelo",
-      prompt: "Arma el embedding de **tigre**. Que se parezca al gato, pero no demasiado.",
+      prompt: "Describe al **tigre** con las tres barras. Arriba verás cuánto se parece al gato.",
       reference: "gato",
       target: "tigre",
       dims: [
-        { label: "Es un animal", ref: 0.95, min: 0.7, hint: "¿El tigre no es un animal?" },
-        { label: "Es grande", ref: 0.15, min: 0.6, hint: "Compara el tamaño de un tigre con el de un gato." },
-        { label: "Vive en una casa", ref: 0.9, max: 0.4, hint: "¿Has visto un tigre viviendo en una casa?" },
+        { label: "¿Es un animal?", ref: 0.95, min: 0.7, low: "**¿Es un animal?** quedó bajo. ¿Un tigre no es un animal?" },
+        { label: "¿Es grande?", ref: 0.15, min: 0.6, low: "**¿Es grande?** quedó bajo, como en el gato. ¿Un tigre es más grande o más pequeño que un gato?" },
+        { label: "¿Vive en una casa?", ref: 0.9, max: 0.4, high: "**¿Vive en una casa?** quedó alto, como en el gato. ¿Has visto un tigre viviendo en una casa?" },
       ],
-      good: "Comparten «animal» y difieren en tamaño y en dónde viven. Por eso quedan cerca, pero no encima.",
+      good: "Comparten «animal», pero el tamaño y el lugar donde viven los separan. Por eso quedan cerca, pero no encima.",
     },
     {
       type: "analogy",
@@ -169,17 +198,19 @@ export const LESSON = {
       ],
       result: "reina",
       deeper:
-        "Este ejemplo se hizo famoso con **word2vec**, un modelo de Google de 2013. En modelos reales el resultado no cae exacto en «reina», pero sí muy cerca.",
+        "Este ejemplo se hizo famoso con **word2vec**, de Google (2013). En la práctica el resultado no cae exacto en «reina»: se busca la palabra más cercana sin contar rey, hombre ni mujer. Si no se excluyen, a menudo la más cercana es una de las palabras de partida.",
+      sources: ["word2vec", "analogies"],
     },
     {
       type: "choice",
       eyebrow: "Úsalo",
-      prompt: "Si **París − Francia + Japón** da otra palabra, ¿cuál sería?",
+      prompt: "Si **París − Francia + Italia** da otra palabra, ¿cuál sería?",
       options: [
-        { text: "Tokio", correct: true, why: "Quitas «Francia», pones «Japón» y conservas «capital»." },
-        { text: "Sushi", why: "El sushi tiene que ver con Japón, pero perdiste lo que aporta París: ser una capital." },
-        { text: "Asia", why: "Asia es un continente. Lo que conservas de París es «ser capital»." },
+        { text: "Roma", correct: true, why: "Quitas «Francia», pones «Italia» y conservas «capital». Es un ejemplo del artículo original de word2vec." },
+        { text: "Pizza", why: "La pizza tiene que ver con Italia, pero perdiste lo que aporta París: ser una capital." },
+        { text: "Europa", why: "Europa es un continente. Lo que conservas de París es «ser capital»." },
       ],
+      sources: ["word2vec"],
     },
     {
       type: "predict",
@@ -191,6 +222,7 @@ export const LESSON = {
         { text: "Un diccionario", reply: "Un diccionario define, pero no dice qué tan cerca está una palabra de otra." },
       ],
       reveal: "La IA las aprende sola, leyendo. Veamos cómo.",
+      sources: ["word2vec"],
     },
     {
       type: "choice",
@@ -202,27 +234,30 @@ export const LESSON = {
       good: "Gato y perro aparecen en frases parecidas, así que la IA los pone cerca. Piedra y martes casi nunca aparecen así.",
       bad: "Gato y perro encajan: los dos comen y duermen en un sofá. Como aparecen en frases parecidas, la IA los pone cerca.",
       deeper:
-        "Es la **hipótesis distribucional**. El lingüista J. R. Firth la resumió en 1957: «conocerás una palabra por la compañía que frecuenta».",
+        "Es la **hipótesis distribucional**. El lingüista J. R. Firth la popularizó en los años 50: «conocerás una palabra por la compañía que frecuenta».",
+      sources: ["distributional", "slp"],
     },
     {
       type: "order",
       eyebrow: "Cómo aprende",
       prompt: "Ordena los pasos con los que la IA arma el mapa.",
       items: [
-        "Pone cada palabra en un lugar al azar",
+        "Al empezar, pone cada palabra en un lugar al azar",
         "Lee una frase y tapa una palabra",
         "Intenta adivinar la palabra tapada",
         "Si falla, mueve un poco las palabras",
       ],
       good: "Al principio el mapa es puro desorden. Cada error mueve las palabras un poquito, y después de miles de millones de frases el mapa queda ordenado.",
       bad: "Primero todo está al azar. Luego tapa una palabra, intenta adivinarla y, si falla, corrige un poco. Eso se repite miles de millones de veces.",
+      sources: ["word2vec", "gradient"],
     },
     {
       type: "info",
       eyebrow: "Fíjate en esto",
       text: "Nadie le dijo a la IA qué es un animal. El mapa se ordena solo, a fuerza de errores. Por eso sus coordenadas no tienen nombre: ninguna dice «es grande».",
       deeper:
-        "Los modelos reales usan desde unos cientos hasta varios miles de coordenadas por palabra. Muchas mezclan varios rasgos a la vez, y por eso cuesta interpretarlas una por una.",
+        "Los modelos reales usan desde unos cientos hasta varios miles de coordenadas: word2vec usaba 300 y el modelo grande de embeddings de OpenAI llega a 3072. Las redes neuronales suelen mezclar varios rasgos en las mismas coordenadas, y por eso cuesta interpretarlas una por una.",
+      sources: ["word2vec", "openaiEmbeddings", "superposition"],
     },
     {
       type: "fill",
@@ -240,6 +275,9 @@ export const LESSON = {
       answer: "PARECIDO",
       good: "Mide qué tan cerca están los dos puntos en el mapa. Por eso encuentra «Cuidados para felinos» aunque no diga «gato».",
       bad: "Lo que importa es qué tan cerca están la pregunta y el artículo en el mapa. Contar letras u ordenar por alfabeto no dice nada del significado.",
+      deeper:
+        "Spotify busca episodios de pódcast así desde 2022: convierte tu búsqueda y cada episodio en vectores y muestra los más cercanos, medidos con similitud coseno.",
+      sources: ["spotifySearch"],
     },
     {
       type: "choice",
@@ -252,10 +290,11 @@ export const LESSON = {
         { text: "Un buscador que entiende sinónimos", correct: true },
         { text: "Una calculadora sumando 2 + 2" },
       ],
-      good: "Todos menos la calculadora, que trabaja con números exactos y no con significados. ChatGPT convierte tu mensaje en embeddings antes de hacer cualquier otra cosa.",
+      good: "Todos menos la calculadora, que trabaja con números exactos y no con significados. ChatGPT parte tu mensaje en pedazos y convierte cada uno en un embedding antes de procesarlo.",
       bad: "Todos usan embeddings menos la calculadora: ella trabaja con números exactos, no con significados.",
       deeper:
-        "ChatGPT no trabaja con palabras completas sino con **tokens**, que son pedazos de palabra. «gatito» puede partirse en «gat» + «ito», y cada token tiene su propio embedding.",
+        "ChatGPT no trabaja con palabras completas sino con **tokens**: una palabra entera, un pedazo de palabra o un signo. «gatito», por ejemplo, podría partirse en «gat» + «ito», y cada token tiene su propio embedding.",
+      sources: ["spotifyRecs", "transformer", "tokens", "spotifySearch"],
     },
     {
       type: "write",
